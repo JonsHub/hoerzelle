@@ -12,8 +12,8 @@ import maico_handler
 from test_result_gui import EvaluationGUI
 
 def main():
-    """paths_dir.ensure_directories_exist
-    max_qr_attempts = 3
+    paths_dir.ensure_directories_exist
+    """max_qr_attempts = 3
     attempt_count = 0
     current_patient_id = None
     
@@ -39,13 +39,17 @@ def main():
     
     start_screen = test_start_gui.PatientStartScreen()
     start_screen.run()
-    time.sleep(0.69)
+    time.sleep(0.69)"""
+    temp_counter = 5
+    for i in range(temp_counter, 0, -1):
+        print(f"Starting test in {i} seconds...")
+        time.sleep(1)
     fill_in_patient.run_automation()
     
     test_started_at = time.time()
     if not hearing_test_automation.runner():
         return False
-    """
+    
     with open(paths_dir.THRESHOLDS_FILE, "r", encoding="utf-8") as file:
         config = json.load(file)
     xml_path = paths_dir.get_latest_test_xml()

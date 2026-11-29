@@ -68,8 +68,11 @@ def finish_and_save_test():
     gui_utils.wait_until_ma33_starts()
 
     controller = MA33TestController()
-    print("\nSuche Speichern & beenden und bestätige anschließend mit Leertaste ...")
-    if not controller.confirm_save_and_close():
+    print(
+        "\nBestätige zuerst die Messwertübernahme und klicke danach "
+        "Speichern & beenden ..."
+    )
+    if not controller.confirm_measurements_then_save_and_close():
         print("FAILED")
         return False
 

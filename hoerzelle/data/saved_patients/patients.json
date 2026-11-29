@@ -1,0 +1,9 @@
+[
+    {
+        "lastname": "Patient",
+        "firstname": "Test",
+        "date_of_birth": "01.01.2000",
+        "gender": "m",
+        "id": "2911"
+    }
+]

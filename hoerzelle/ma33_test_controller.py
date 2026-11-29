@@ -201,28 +201,60 @@ class MA33TestController:
         match = self.wait_for_template(template_name, timeout)
         return match is not None and self._click_match(match)
 
-    def confirm_save_and_close(
+    def confirm_measurements_then_save_and_close(
         self,
-        timeout: Optional[float] = None,
-        confirmation_delay: float = 1.5,
+        dialog_timeout: float = 30,
+        close_timeout: float = 10,
     ) -> bool:
-        """Click save, then confirm the preselected Ja action with Space."""
+        """Accept the completed-test dialog, then save and close the test."""
 
-        if not self.click_template("save_and_close", timeout):
+        dialog_match = self.wait_for_template("confirm_yes", dialog_timeout)
+        if dialog_match is None:
             return False
 
-        print(
-            f"Warte {confirmation_delay:.1f} Sekunden auf den "
-            "Bestätigungsdialog ..."
-        )
-        time.sleep(confirmation_delay)
         if not self._ma33_is_foreground():
-            print("Bestätigung abgebrochen: MA33 ist nicht im Vordergrund.")
+            print("Messwertübernahme abgebrochen: MA33 ist nicht im Vordergrund.")
             return False
 
         print("Bestätige die vorausgewählte Ja-Aktion mit Leertaste.")
         pyautogui.press("space")
-        return True
+
+        if not self.wait_for_template_to_disappear("confirm_yes", close_timeout):
+            print("Der Messwert-Dialog wurde nach Leertaste nicht geschlossen.")
+            return False
+
+        print("Messwerte übernommen. Suche Speichern & beenden ...")
+        return self.click_template("save_and_close")
+
+    def wait_for_template_to_disappear(
+        self,
+        template_name: str,
+        timeout: float,
+    ) -> bool:
+        """Wait until a template is no longer visible in the MA33 window."""
+
+        template_path = self.template_directory / BUTTON_TEMPLATES[template_name]
+        template = self._load_template(template_path)
+        started_at = time.monotonic()
+        window_handle = self.wait_for_ma33_window()
+
+        while time.monotonic() - started_at < timeout:
+            if not win32gui.IsWindowVisible(window_handle):
+                window_handle = self.wait_for_ma33_window()
+            screenshot, window_left, window_top = self._capture_window(window_handle)
+            match = self._find_template(
+                screenshot,
+                template,
+                template_name,
+                window_left,
+                window_top,
+            )
+            if match is None:
+                print(f"Dialog '{template_name}' geschlossen.")
+                return True
+            time.sleep(self.poll_interval)
+
+        return False
 
     def _move_to_match(self, match: TemplateMatch) -> bool:
         pyautogui.moveTo(match.click_x, match.click_y, duration=0.2)
