@@ -96,18 +96,15 @@ class MA33TestController:
         self.confidence_threshold = confidence_threshold
         self.poll_interval = poll_interval
 
-    def wait_for_ma33_window(self) -> int:
-        """Wait until a visible MA33 window exists and return its handle."""
-
-        print("Warte auf das MA33-Fenster ...")
-        while True:
-            for window_handle in self._find_visible_ma33_windows():
-                print(
-                    "MA33-Fenster gefunden: "
-                    f"{win32gui.GetWindowText(window_handle) or window_handle}"
-                )
-                return window_handle
-            time.sleep(self.poll_interval)
+    @staticmethod
+    def _is_ma33_running() -> bool:
+        for process in psutil.process_iter(["name"]):
+            try:
+                if process.info["name"] and process.info["name"].lower() == "ma33.exe":
+                    return True
+            except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess):
+                continue
+        return False
 
     @staticmethod
     def _find_visible_ma33_windows() -> list[int]:
@@ -140,28 +137,52 @@ class MA33TestController:
         template_path = self.template_directory / BUTTON_TEMPLATES[template_name]
         template = self._load_template(template_path)
         started_at = time.monotonic()
+        window_missing_since: Optional[float] = None
+        last_window_handle: Optional[int] = None
 
         print(f"Suche '{template_name}' ({template_path.name}) ...")
-        window_handle = self.wait_for_ma33_window()
         while timeout is None or time.monotonic() - started_at < timeout:
-            if not win32gui.IsWindowVisible(window_handle):
-                window_handle = self.wait_for_ma33_window()
-            screenshot, window_left, window_top = self._capture_window(window_handle)
-            match = self._find_template(
-                screenshot,
-                template,
-                template_name,
-                window_left,
-                window_top,
-            )
-            if match is not None:
-                print(
-                    f"Gefunden: '{template_name}' mit "
-                    f"{match.confidence:.1%} bei "
-                    f"Match-Bereich ({match.center_x}, {match.center_y}), "
-                    f"Klick-Ziel ({match.click_x}, {match.click_y})"
+            window_handles = self._find_visible_ma33_windows()
+            if not window_handles:
+                if window_missing_since is None:
+                    window_missing_since = time.monotonic()
+                    print("Warte auf ein sichtbares MA33-Fenster ...")
+                elif time.monotonic() - window_missing_since >= 15:
+                    if self._is_ma33_running():
+                        print("MA33 läuft, aber es wurde kein sichtbares Fenster gefunden.")
+                    else:
+                        print("Der Prozess ma33.exe läuft nicht mehr.")
+                    return None
+                time.sleep(self.poll_interval)
+                continue
+
+            window_missing_since = None
+            for window_handle in window_handles:
+                if window_handle != last_window_handle:
+                    print(
+                        "MA33-Fenster gefunden: "
+                        f"{win32gui.GetWindowText(window_handle) or window_handle}"
+                    )
+                    last_window_handle = window_handle
+
+                screenshot, window_left, window_top = self._capture_window(
+                    window_handle
                 )
-                return match
+                match = self._find_template(
+                    screenshot,
+                    template,
+                    template_name,
+                    window_left,
+                    window_top,
+                )
+                if match is not None:
+                    print(
+                        f"Gefunden: '{template_name}' mit "
+                        f"{match.confidence:.1%} bei "
+                        f"Match-Bereich ({match.center_x}, {match.center_y}), "
+                        f"Klick-Ziel ({match.click_x}, {match.click_y})"
+                    )
+                    return match
             time.sleep(self.poll_interval)
 
         print(f"Timeout: '{template_name}' wurde nicht gefunden.")
@@ -190,7 +211,7 @@ class MA33TestController:
     def click_template(
         self,
         template_name: str,
-        timeout: Optional[float] = None,
+        timeout: Optional[float] = 60,
     ) -> bool:
         """Find a control and click it automatically after a safe foreground check."""
 
@@ -203,58 +224,59 @@ class MA33TestController:
 
     def confirm_measurements_then_save_and_close(
         self,
-        dialog_timeout: float = 30,
-        close_timeout: float = 10,
+        confirmation_delay: float = 1.5,
     ) -> bool:
         """Accept the completed-test dialog, then save and close the test."""
 
-        dialog_match = self.wait_for_template("confirm_yes", dialog_timeout)
-        if dialog_match is None:
-            return False
-
-        if not self._ma33_is_foreground():
+        print(
+            f"Warte {confirmation_delay:.1f} Sekunden auf den "
+            "Messwert-Dialog ..."
+        )
+        time.sleep(confirmation_delay)
+        if not self._activate_ma33_window():
             print("Messwertübernahme abgebrochen: MA33 ist nicht im Vordergrund.")
             return False
 
         print("Bestätige die vorausgewählte Ja-Aktion mit Leertaste.")
         pyautogui.press("space")
-
-        if not self.wait_for_template_to_disappear("confirm_yes", close_timeout):
-            print("Der Messwert-Dialog wurde nach Leertaste nicht geschlossen.")
-            return False
+        time.sleep(1)
 
         print("Messwerte übernommen. Suche Speichern & beenden ...")
-        return self.click_template("save_and_close")
+        return self.click_template("save_and_close", timeout=30)
 
-    def wait_for_template_to_disappear(
-        self,
-        template_name: str,
-        timeout: float,
-    ) -> bool:
-        """Wait until a template is no longer visible in the MA33 window."""
+    def _activate_ma33_window(self) -> bool:
+        """Bring the MA33 process to the foreground before sending input."""
 
-        template_path = self.template_directory / BUTTON_TEMPLATES[template_name]
-        template = self._load_template(template_path)
-        started_at = time.monotonic()
-        window_handle = self.wait_for_ma33_window()
+        if self._ma33_is_foreground():
+            return True
 
-        while time.monotonic() - started_at < timeout:
-            if not win32gui.IsWindowVisible(window_handle):
-                window_handle = self.wait_for_ma33_window()
-            screenshot, window_left, window_top = self._capture_window(window_handle)
-            match = self._find_template(
-                screenshot,
-                template,
-                template_name,
-                window_left,
-                window_top,
-            )
-            if match is None:
-                print(f"Dialog '{template_name}' geschlossen.")
-                return True
-            time.sleep(self.poll_interval)
+        windows = self._find_visible_ma33_windows()
+        if not windows:
+            print("Kein sichtbares MA33-Fenster zum Aktivieren gefunden.")
+            return False
 
-        return False
+        foreground_handle = win32gui.GetForegroundWindow()
+        foreground_process_id = win32process.GetWindowThreadProcessId(
+            foreground_handle
+        )[1]
+        for handle in windows:
+            process_id = win32process.GetWindowThreadProcessId(handle)[1]
+            if process_id == foreground_process_id:
+                target_handle = handle
+                break
+        else:
+            target_handle = windows[0]
+
+        try:
+            if win32gui.IsIconic(target_handle):
+                win32gui.ShowWindow(target_handle, 9)
+            win32gui.SetForegroundWindow(target_handle)
+        except Exception as error:
+            print(f"MA33 konnte nicht fokussiert werden: {error}")
+            return False
+
+        time.sleep(0.2)
+        return self._ma33_is_foreground()
 
     def _move_to_match(self, match: TemplateMatch) -> bool:
         pyautogui.moveTo(match.click_x, match.click_y, duration=0.2)

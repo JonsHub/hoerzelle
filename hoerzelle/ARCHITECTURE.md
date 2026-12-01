@@ -51,6 +51,7 @@ fünf Sekunden und versucht es erneut.
 | Datei | Rolle | Abhängigkeiten / Zugriffe |
 |---|---|---|
 | [`main.py`](./main.py) | Orchestriert den vollständigen Kioskablauf | Fast alle Kernmodule; lokale Dateien; MAICO/MA33 indirekt |
+| [`lea_test_main.py`](./lea_test_main.py) | Schlanker Einstieg für einen automatisierten Test mit dem ersten Patienten der Warteschlange | `fill_in_patient`, `hearing_test_automation`; kein QR-, Evaluations- oder Ergebnis-GUI-Ablauf |
 | [`paths_dir.py`](./paths_dir.py) | Zentrale Pfade; Verzeichnisse anlegen; XML-Dateien finden | Nur `pathlib`; Dateisystem |
 | [`qr_code_validate.py`](./qr_code_validate.py) | QR-Code über Kamera lesen und validieren | OpenCV, `patient_manager`, `paths_dir`; Kamera |
 | [`qr_code_create.py`](./qr_code_create.py) | QR-Bilder für alle Patienten erzeugen | `qrcode`, `patient_manager`, `paths_dir`; Dateisystem |

@@ -2,10 +2,8 @@ import window_config
 import generate_file_name
 import gui_utils
 import time
-import pyautogui
 import shutil
 import paths_dir
-from gui_utils import TestBlackScreen
 from ma33_test_controller import MA33TestController
 
 def execute_hearing_test_sequence():
@@ -52,8 +50,6 @@ def test_waiting():
     print("Program pauses until the 'test_end' window appears...")
     print("="*40)
     
-    blackscreen = TestBlackScreen()
-    #blackscreen.run()
     gui_utils.wait_for_instruction_window_to_appear(window_config.WINDOW_TITLES['test_end'])
     gui_utils.wait_for_audio_and_window_to_close(window_config.WINDOW_TITLES['test_end'], audio_duration=7)
     print("Ready to save test!")
