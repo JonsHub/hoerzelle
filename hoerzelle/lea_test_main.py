@@ -4,15 +4,12 @@ from __future__ import annotations
 
 import fill_in_patient
 import hearing_test_automation
-import qr_code_validate
 import test_evaluator
-import patient_manager
 import pdf_generator
 import json
 import test_start_gui
 import paths_dir
 import time
-import maico_handler
 from test_result_gui import EvaluationGUI
 
 
@@ -76,6 +73,7 @@ def main() -> int:
         ),
     )
     gui.run()
+    return 0
 
 
 if __name__ == "__main__":
