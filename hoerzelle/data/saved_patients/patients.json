@@ -1,9 +1,16 @@
 [
     {
+<<<<<<< Updated upstream
         "lastname": "Patient",
         "firstname": "Test",
         "date_of_birth": "01.01.2000",
         "gender": "m",
+=======
+        "lastname": "Patient02",
+        "firstname": "Test",
+        "date_of_birth": "01.02.2001",
+        "gender": "w",
+>>>>>>> Stashed changes
         "id": "2911"
     }
 ]

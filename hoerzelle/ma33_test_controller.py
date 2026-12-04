@@ -241,8 +241,54 @@ class MA33TestController:
         pyautogui.press("space")
         time.sleep(1)
 
+<<<<<<< Updated upstream
         print("Messwerte übernommen. Suche Speichern & beenden ...")
         return self.click_template("save_and_close", timeout=30)
+
+    def _activate_ma33_window(self) -> bool:
+        """Bring the MA33 process to the foreground before sending input."""
+
+        if self._ma33_is_foreground():
+            return True
+
+        windows = self._find_visible_ma33_windows()
+        if not windows:
+            print("Kein sichtbares MA33-Fenster zum Aktivieren gefunden.")
+            return False
+
+        foreground_handle = win32gui.GetForegroundWindow()
+        foreground_process_id = win32process.GetWindowThreadProcessId(
+            foreground_handle
+        )[1]
+        for handle in windows:
+            process_id = win32process.GetWindowThreadProcessId(handle)[1]
+            if process_id == foreground_process_id:
+                target_handle = handle
+                break
+        else:
+            target_handle = windows[0]
+
+        try:
+            if win32gui.IsIconic(target_handle):
+                win32gui.ShowWindow(target_handle, 9)
+            win32gui.SetForegroundWindow(target_handle)
+        except Exception as error:
+            print(f"MA33 konnte nicht fokussiert werden: {error}")
+            return False
+
+        time.sleep(0.2)
+        return self._ma33_is_foreground()
+=======
+        if not self._activate_ma33_window():
+            print("Speichern abgebrochen: MA33 ist nicht im Vordergrund.")
+            return False
+
+        print("Sende Alt+B für Speichern & beenden.")
+        pyautogui.hotkey("alt", "b")
+        time.sleep(2)
+        pyautogui.press("space")
+        return True
+>>>>>>> Stashed changes
 
     def _activate_ma33_window(self) -> bool:
         """Bring the MA33 process to the foreground before sending input."""
