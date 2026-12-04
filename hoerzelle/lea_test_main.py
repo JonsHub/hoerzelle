@@ -2,16 +2,6 @@
 
 from __future__ import annotations
 
-<<<<<<< Updated upstream
-import sys
-import time
-
-import fill_in_patient
-import hearing_test_automation
-
-
-def main() -> int:
-=======
 import fill_in_patient
 import hearing_test_automation
 import qr_code_validate
@@ -30,7 +20,6 @@ def main() -> int:
     start_screen = test_start_gui.PatientStartScreen()
     start_screen.run()
     time.sleep(0.69)
->>>>>>> Stashed changes
     patients = fill_in_patient.load_patients()
     if not patients:
         print("Keine Patienten für den Testlauf geladen.")
@@ -61,10 +50,6 @@ def main() -> int:
         print("Der automatisierte Hörtest ist fehlgeschlagen.")
         return 1
 
-<<<<<<< Updated upstream
-    print("Der automatisierte Hörtest wurde abgeschlossen.")
-    return 0
-=======
     print("Der automatisierte Hörtest wurde abgeschlossen.")    
     time.sleep(2)
 
@@ -91,7 +76,6 @@ def main() -> int:
         ),
     )
     gui.run()
->>>>>>> Stashed changes
 
 
 if __name__ == "__main__":
